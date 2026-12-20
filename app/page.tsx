@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { services, waxing } from "@/lib/services";
 
 const inr = (n: number | null) => n === null ? "—" : `₹${n.toLocaleString("en-IN")}`;
@@ -39,6 +39,7 @@ const descriptions: Record<string, string> = {
 
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("makeup");
+  const menuRef = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState<Record<string, { name: string; price: number; unit: string; category: string }>>({});
   const [notice, setNotice] = useState("");
   const selectedServices = Object.values(selected);
@@ -78,10 +79,10 @@ export default function Home() {
 
     <section id="services" className="container py-16">
       <div className="text-center"><p className="eyebrow text-[#98733e]">Explore what we offer</p><h2 className="serif mt-3 text-4xl text-[#173c2c]">Our Services</h2><p className="mt-3 text-sm text-gray-500">Choose a category to see available services and prices.</p></div>
-      <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{categories.map(category => <button type="button" onClick={() => setActiveCategory(category.id)} key={category.id} style={{ backgroundColor: category.color }} aria-pressed={activeCategory === category.id} className={`card p-0 text-left transition hover:-translate-y-1 hover:shadow-xl ${activeCategory === category.id ? "ring-2 ring-[#073B2B]" : ""}`}><img src={category.image} alt={`${category.title} beauty service`} loading="lazy" className="h-48 w-full object-cover"/><div className="p-6"><div className="text-2xl text-[#b18b4e]">✧</div><h3 className="serif mt-3 text-2xl text-[#173c2c]">{category.title}</h3><p className="mt-2 text-sm text-gray-700">{category.description}</p><p className="mt-5 text-xs font-bold text-[#173c2c]">{activeCategory === category.id ? "SELECTED CATEGORY" : "VIEW PRICES →"}</p></div></button>)}</div>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:gap-4 lg:grid-cols-3">{categories.map(category => <button type="button" onClick={() => { setActiveCategory(category.id); requestAnimationFrame(() => menuRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }} key={category.id} style={{ backgroundColor: category.color }} aria-pressed={activeCategory === category.id} className={`card min-w-0 p-0 text-left transition hover:-translate-y-1 hover:shadow-xl ${activeCategory === category.id ? "ring-2 ring-[#073B2B]" : ""}`}><img src={category.image} alt={`${category.title} beauty service`} loading="lazy" className="h-20 w-full object-cover sm:h-32 lg:h-40"/><div className="p-3 sm:p-5"><h3 className="serif text-base leading-tight text-[#173c2c] sm:text-xl">{category.title}</h3><p className="mt-1 line-clamp-2 text-[11px] leading-snug text-gray-700 sm:mt-2 sm:text-sm">{category.description}</p><p className="mt-2 text-[9px] font-bold text-[#173c2c] sm:mt-4 sm:text-xs">{activeCategory === category.id ? "SELECTED" : "VIEW PRICES →"}</p></div></button>)}</div>
     </section>
 
-    {categories.filter(category => category.id === activeCategory).map(category => <section key={category.id} className="border-t border-[#e8e1d5] bg-white py-14"><div className="container"><p className="eyebrow text-[#98733e]">Select one or more services</p><h2 className="serif mt-2 text-3xl text-[#173c2c]">{category.title} price menu</h2>
+    {categories.filter(category => category.id === activeCategory).map(category => <section id="service-menu" ref={menuRef} key={category.id} className="scroll-mt-28 border-t border-[#e8e1d5] bg-white py-14"><div className="container"><p className="eyebrow text-[#98733e]">Select one or more services</p><h2 className="serif mt-2 text-3xl text-[#173c2c]">{category.title} price menu</h2>
       <div className="mt-6 rounded-2xl bg-[#f3eadb] p-4 sm:p-6">{category.id === "waxing" ? <div className="grid gap-3 md:grid-cols-2">{waxing.map(item => <article key={item.name} className="rounded-xl border border-[#e5d6bd] bg-[#f3eadb] p-4"><b>{item.name}</b><div className="mt-3 grid grid-cols-2 gap-2">{([ ["Honey Wax", item.honey], ["Rica Wax", item.rica] ] as const).map(([kind, price]) => <label key={kind} className="flex cursor-pointer items-center gap-2 rounded-lg bg-white/70 p-3 text-sm"><input type="checkbox" checked={price !== null && Boolean(selected[`${item.name}-${kind}`])} disabled={price === null} onChange={() => price !== null && toggleService(`${item.name}-${kind}`, { name: `${item.name} (${kind})`, price, unit: "per service", category: "Waxing" })}/><span>{kind}: <b>{inr(price)}</b></span></label>)}</div></article>)}</div> : <div className="grid gap-3 md:grid-cols-2">{services.filter(service => category.services.includes(service.category)).map(service => <label key={service.name} className="flex cursor-pointer gap-3 rounded-xl border border-[#e5d6bd] bg-[#f3eadb] p-4"><input className="mt-1 h-4 w-4 accent-[#073B2B]" type="checkbox" checked={Boolean(selected[service.name])} onChange={() => toggleService(service.name, { name: service.name, price: service.price, unit: service.unit, category: category.title })}/><span><span className="flex flex-wrap justify-between gap-4"><b>{service.name}</b><b className="text-[#98733e]">{inr(service.price)}</b></span><span className="mt-2 block text-sm text-gray-600">{descriptions[service.name]}</span><span className="mt-2 block text-xs text-gray-500">{service.unit}</span></span></label>)}</div>}</div>
     </div></section>)}
 
